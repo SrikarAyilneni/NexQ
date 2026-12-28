@@ -197,6 +197,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Linux TypeScript check and production build
+        run: npm run build
+
+      - name: Linux Hint Studio integration tests
+        run: npm test -- freelogic-hints/studio.test.js
+
       - name: Cache ONNX Runtime
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -214,5 +220,5 @@ jobs:
           NEXQ_REQUIRE_ORT: "1"
         run: |
           source ../scripts/linux-env.sh
-          cargo check
-          cargo test --lib
+          cargo check --locked
+          cargo test --lib --locked
