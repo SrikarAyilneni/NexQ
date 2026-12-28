@@ -1,0 +1,47 @@
+name: Agent container verification
+on:
+  push:
+    branches: ['freelogic/hints-3.10']
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/agent-container.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [initial, rebuild]
+    name: Clean build (${{ matrix.build }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+      - name: Build and identify local image
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" @devcontainers/cli@0.93.0
+          cli="$RUNNER_TEMP/cli/node_modules/.bin/devcontainer"
+          result=$("$cli" up --workspace-folder .)
+          id=$(jq -er '.containerId' <<< "$result")
+          docker inspect --format '{{.Image}}' "$id" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check workspace tools, system headers and agent suites
+        run: |
+          "$RUNNER_TEMP/cli/node_modules/.bin/devcontainer" exec --workspace-folder . bash -ec '
+            whoami
+            test "$(id -un)" = vscode
+            node --version
+            [[ $(node --version) == v24.* ]]
+            gh --version
+            git --version
+            gpg --version
+            rustc --version
+            cargo --version
+            pkg-config --modversion webkit2gtk-4.1 libpipewire-0.3
+            node --test scripts/agents/verify.mjs scripts/agents/verify-coordination.mjs
+          '
