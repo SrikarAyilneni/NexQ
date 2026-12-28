@@ -1,0 +1,19 @@
+{
+  "name": "NexQ · Agent workspace",
+  "build": { "dockerfile": "Dockerfile", "context": "." },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/rust:1": { "version": "latest" }
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "CARGO_BUILD_JOBS": "2",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GH_PROMPT_DISABLED": "1",
+    "GIT_CONFIG_GLOBAL": "/home/vscode/.config/nexq-agent/gitconfig",
+    "GH_CONFIG_DIR": "/home/vscode/.config/nexq-agent/gh",
+    "GNUPGHOME": "/home/vscode/.config/nexq-agent/gnupg"
+  },
+  "postCreateCommand": "install -d -m 700 \"$GNUPGHOME\" \"$GH_CONFIG_DIR\"",
+  "shutdownAction": "stopContainer"
+}

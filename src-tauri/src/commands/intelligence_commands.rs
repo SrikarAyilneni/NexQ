@@ -1239,7 +1239,18 @@ pub async fn generate_assist(
         (guard, question, cancel, (action_cfg, global_defaults), composed, presets)
     };
 
-    let (action_cfg, global_defaults) = action_config_snapshot;
+    let (mut action_cfg, global_defaults) = action_config_snapshot;
+    // FreeLogic practice scenarios need one guiding question, even though the
+    // default Assist task would otherwise override the scenario's word limit.
+    if mode == "Assist" && past_meeting_id.is_none() {
+        if let (Some(action), Ok(scenario)) = (action_cfg.as_mut(), state.active_scenario.read()) {
+            if scenario.system_prompt.lines().next() == Some("FreeLogic practice coach v1.") {
+                action.system_prompt.clone_from(&scenario.system_prompt);
+                action.include_custom_instructions = false;
+                action.web_search = false;
+            }
+        }
+    }
 
     // Compute include_question early for effective_question logic
     let include_question = action_cfg.as_ref().map(|c| c.include_detected_question).unwrap_or(true);

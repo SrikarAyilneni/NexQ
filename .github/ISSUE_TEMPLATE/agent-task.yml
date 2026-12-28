@@ -1,0 +1,49 @@
+name: Agent task
+description: One change that a fresh developer can verify independently
+title: "[Task] "
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: Describe one observable change and who benefits. Use synthetic examples.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Give the base branch, relevant files, current behavior and reproduction steps.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: State scope boundaries, platform limits and what stays unchanged.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Add a testable checklist covering success and one failure case.
+      placeholder: |
+        - [ ] Expected behavior
+        - [ ] Regression or failure case
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification
+      description: List exact commands, fixtures, expected results and any required manual checks.
+    validations:
+      required: true
+  - type: textarea
+    id: blockers
+    attributes:
+      label: Dependencies
+      description: List open prerequisites or write None if this issue is ready.
+    validations:
+      required: true
