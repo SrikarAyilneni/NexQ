@@ -54,3 +54,18 @@ test('Duplicate suppression and session reset',()=>{
  assert.equal(one(),question);assert.equal(one(),null);time+=15001;assert.equal(one(),question);
  start(s);send(s,ok);s.reset();assert.equal(end(s),null);assert.equal(one(),question);
 });
+
+test('Rejected duplicate at 14,999 ms does not delay redisplay at 15,000 ms',()=>{
+ let elapsed=0;
+ const stream=hintStream(()=>elapsed);
+ const complete=id=>{
+  start(stream,id);
+  send(stream,ok,id);
+  return end(stream,id);
+ };
+ assert.equal(complete('first'),question);
+ elapsed=14999;
+ assert.equal(complete('early'),null);
+ elapsed=15000;
+ assert.equal(complete('boundary'),question);
+});
