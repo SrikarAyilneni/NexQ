@@ -11,7 +11,7 @@ vi.mock('@tauri-apps/plugin-store',()=>({load:async()=>({
   set:async (k,v)=>{bridge.saved[k]=v;},
 })}));
 import {useScenarioStore} from '../src/stores/scenarioStore';
-import {makePrompt} from './hints.mjs';
+import {makePrompt, summaryPrompt} from './hints.mjs';
 afterEach(()=>{
   window.dispatchEvent(new Event('pagehide'));
   localStorage.clear();
@@ -51,4 +51,36 @@ test('A cancelled stream is ignored, then a completed stream displays and clears
   bridge.callbacks.get('meeting_ended')({payload:'id'});
   expect(card.hidden).toBe(true);
   expect(card.querySelector('p').textContent).toBe('');
+});
+
+test('Reopening restores only an exact active preset without writing to the store',async()=>{
+  bridge.label='launcher';
+  const before=useScenarioStore.getState();
+  const dsa={id:'custom_dsa',name:'FreeLogic · DSA',is_custom:true,
+    system_prompt:makePrompt('DSA'),summary_prompt:summaryPrompt};
+  try {
+    await import('./entry.js?test-reopen');
+    const root=document.querySelector('#freelogic-coaching').shadowRoot;
+    const dialog=root.querySelector('dialog');
+    dialog.showModal=vi.fn();
+    dialog.close=vi.fn();
+    const check=(scenario,expected)=>{
+      useScenarioStore.setState({activeScenarioId:scenario.id,customScenarios:[scenario]});
+      const changed=vi.fn();
+      const unsubscribe=useScenarioStore.subscribe(changed);
+      try {
+        root.querySelector('select').value='Cloud native';
+        root.querySelector('.launch').click();
+        expect(root.querySelector('select').value).toBe(expected);
+        expect(root.querySelector('textarea').value).toBe(makePrompt(expected));
+        root.querySelector('#close').click();
+        expect(changed).not.toHaveBeenCalled();
+      } finally { unsubscribe(); }
+    };
+    check(dsa,'DSA');
+    check({...dsa,system_prompt:dsa.system_prompt+' edited'},'Mixed panel');
+    check({...dsa,summary_prompt:'Edited review'},'Mixed panel');
+    check({...dsa,name:'Unrelated',system_prompt:'Other task'},'Mixed panel');
+    expect(dialog.showModal).toHaveBeenCalledTimes(4);
+  } finally { useScenarioStore.setState(before,true); }
 });
