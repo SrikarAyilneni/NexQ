@@ -43,11 +43,17 @@ function launcher() {
       <small>Window privacy depends on the desktop and sharing software. Treat shared content as visible.</small>
     </dialog>`);
   for (const title of Object.keys(topics)) q('#topic').add(new Option(title,title));
-  q('#topic').value = 'Mixed panel';
+  const matches = (scenario, prompt) => scenario?.is_custom &&
+    scenario.system_prompt === prompt && scenario.summary_prompt === summaryPrompt;
   const draw = () => { q('textarea').value = makePrompt(q('#topic').value); };
-  draw();
+  const restoreTopic = () => {
+    const active = useScenarioStore.getState().getActiveTemplate();
+    q('#topic').value = Object.keys(topics).find(title => matches(active, makePrompt(title))) ?? 'Mixed panel';
+    draw();
+  };
+  restoreTopic();
   q('#topic').onchange = draw;
-  q('.launch').onclick = () => { q('#enable').checked = isOn(); draw(); q('dialog').showModal(); };
+  q('.launch').onclick = () => { q('#enable').checked = isOn(); restoreTopic(); q('dialog').showModal(); };
   q('#close').onclick = () => q('dialog').close();
   q('#enable').onchange = e => {
     try {
@@ -65,7 +71,7 @@ function launcher() {
     q('#install').disabled = true;
     try {
       const store = useScenarioStore.getState();
-      const found = store.customScenarios.find(s => s.system_prompt === prompt && s.summary_prompt === summaryPrompt && s.is_custom);
+      const found = store.customScenarios.find(s => matches(s, prompt));
       let preset = found;
       if (!preset) {
         const names = new Set(store.customScenarios.map(s=>s.name));
